@@ -1,0 +1,711 @@
+<<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCE Specification Advanced Test</title>
+    <style>
+        :root {
+            --primary: #005a9c;
+            --secondary: #eef6fc;
+            --text: #333;
+            --border: #ccc;
+            --grid-line: #aaa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text);
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+        }
+
+        h1 { margin: 0; color: var(--primary); }
+        h2 { color: var(--primary); margin-top: 30px; border-bottom: 2px solid #ddd; padding-bottom: 5px;}
+        
+        .meta-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+            background: #eef6fc;
+            padding: 20px;
+            border-radius: 6px;
+        }
+
+        .meta-info div {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .meta-info label { font-weight: bold; font-size: 14px; }
+        .meta-info input { padding: 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px; }
+        .meta-info input:required { border-left: 3px solid #dc3545; }
+
+        .question-card {
+            background: #fafafa;
+            border: 1px solid #e1e1e1;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+        }
+
+        .question-text {
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .options-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            background: #fff;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-label:hover { background: var(--secondary); }
+        .option-label input { margin-right: 10px; }
+
+        .fill-blank-input {
+            width: 100%;
+            max-width: 400px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .text-area-input {
+            width: 100%;
+            height: 90px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            resize: vertical;
+        }
+
+        /* --- CSS DIAGRAMS --- */
+        .diagram-container {
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            position: relative;
+        }
+
+        .duct-matrix {
+            border: 2px solid #333;
+            display: inline-block;
+            padding: 5px;
+            font-family: monospace;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .duct-matrix td {
+            border: 1px solid #333;
+            padding: 4px 10px;
+        }
+
+        .map-box {
+            border: 1px solid #999;
+            background: #fffdf5;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+        .map-marker {
+            border: 2px solid #dc3545;
+            padding: 3px 6px;
+            background: #fff0f0;
+            font-weight: bold;
+            display: inline-block;
+            margin: 4px 0;
+        }
+
+        .ug-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .ug-card {
+            border: 1px solid #bbb;
+            padding: 10px;
+            background: #fff;
+            text-align: center;
+            border-radius: 4px;
+        }
+        .shape-box {
+            width: 70px;
+            height: 70px;
+            border: 2px solid #333;
+            margin: 10px auto;
+            position: relative;
+        }
+        .triangle-mark {
+            position: absolute;
+            width: 0; height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 10px solid #5c467a;
+        }
+        .top-left { top: 2px; left: 2px; }
+        .top-right { top: 2px; right: 2px; }
+        .bottom-left { bottom: 2px; left: 2px; }
+        .bottom-right { bottom: 2px; right: 2px; }
+        
+        .inner-cross::before, .inner-cross::after {
+            content: ''; position: absolute; background: #333;
+        }
+        .inner-cross::before { top: 0; left: 50%; width: 1px; height: 100%; }
+        .inner-cross::after { top: 50%; left: 0; width: 100%; height: 1px; }
+
+        .btn-submit {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 40px;
+            transition: background 0.2s;
+        }
+        .btn-submit:hover { background: #004475; }
+
+        #submissionMessage {
+            display: none;
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 8px;
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+            text-align: center;
+        }
+
+        .email-notice {
+            margin-top: 15px;
+            font-size: 15px;
+            color: #333;
+            font-weight: normal;
+            background: #ffffff;
+            padding: 12px;
+            border-radius: 4px;
+            border-left: 4px solid #28a745;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>SCE Specification Test</h1>
+        <p>Total Marks: 100</p>
+    </header>
+
+    <form id="testForm" onsubmit="submitAndEmailForm(event)">
+        
+        <div class="meta-info">
+            <div>
+                <label for="studentName">Student Name:</label>
+                <input type="text" id="studentName" placeholder="Enter your full name" required>
+            </div>
+            <div>
+                <label for="testDate">Date:</label>
+                <input type="date" id="testDate">
+            </div>
+            <div>
+                <label for="evaluatorEmail">Primary Evaluator Email *</label>
+                <input type="email" id="evaluatorEmail" placeholder="manager@company.com" required>
+            </div>
+            <div>
+                <label for="ccEmail1">CC Email 1 (Optional):</label>
+                <input type="email" id="ccEmail1" placeholder="review1@company.com">
+            </div>
+            <div>
+                <label for="ccEmail2">CC Email 2 (Optional):</label>
+                <input type="email" id="ccEmail2" placeholder="review2@company.com">
+            </div>
+            <div>
+                <label for="ccEmail3">CC Email 3 (Optional):</label>
+                <input type="email" id="ccEmail3" placeholder="team@company.com">
+            </div>
+        </div>
+        
+        <h2>Section A: Select the correct answers for the questions below. (Marks: 10 &times; 2 = 20)</h2>
+        <p style="color: #666; font-style: italic; margin-top: -10px;">*Note: Questions may have single or multiple correct selections.</p>
+        
+        <div class="question-card">
+            <div class="question-text">1. How do you identify as built work order? (Select all that apply)</div>
+            <div class="options-group">
+                <label class="option-label"><input type="checkbox" name="q1" value="By As built stamp"> By As built stamp</label>
+                <label class="option-label"><input type="checkbox" name="q1" value="By work order call outs"> By work order call outs</label>
+                <label class="option-label"><input type="checkbox" name="q1" value="From JIS"> From JIS</label>
+                <label class="option-label"><input type="checkbox" name="q1" value="From Title block"> From Title block</label>
+            </div>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">2. On which side should the North Arrow be displayed in a work order?</div>
+            <div class="options-group">
+                <label class="option-label"><input type="checkbox" name="q2" value="South"> South</label>
+                <label class="option-label"><input type="checkbox" name="q2" value="West"> West</label>
+                <label class="option-label"><input type="checkbox" name="q2" value="North"> North</label>
+                <label class="option-label"><input type="checkbox" name="q2" value="East"> East</label>
+            </div>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">3. If a work order contains the month and day but is missing the year, what source should be used to determine the correct year?</div>
+            <div class="options-group">
+                <label class="option-label"><input type="checkbox" name="q3" value="Take default"> Take default</label>
+                <label class="option-label"><input type="checkbox" name="q3" value="From JIS"> From JIS</label>
+                <label class="option-label"><input type="checkbox" name="q3" value="Update present year"> Update present year</label>
+                <label class="option-label"><input type="checkbox" name="q3" value="Leave it blank"> Leave it blank</label>
+            </div>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">4. How do you get to your work order location? Search by:</div>
+            <div class="options-group">
+                <label class="option-label"><input type="checkbox" name="q4" value="Address"> Address</label>
+                <label class="option-label"><input type="checkbox" name="q4" value="Structure number"> Structure number</label>
+                <label class="option-label"><input type="checkbox" name="q4" value="Work order number"> Work order number</label>
+                <label class="option-label"><input type="checkbox" name="q4" value="JTP number"> JTP number</label>
+            </div>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">5. How do you identify OH network on your work order?</div>
+            <div class="options-group">
+                <label class="option-label"><input type="checkbox" name="q5" value="By Hand holes"> By Hand holes</label>
+                <label class="option-label"><input type="checkbox" name="q5" value="By Poles"> By Poles</label>
+                <label class="option-label"><input type="checkbox" name="q5" value="By Ducts"> By Ducts</label>
+                <label class="option-label"><input type="checkbox" name="q5" value="By Pipelines"> By Pipelines</label>
+            </div>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">6. What is the default date for existing primary conductor’s update?</div>
+            <div class="options-group">
+                <label class="option-label"><input type="checkbox" name="q6" value="Update work order date"> Update work order date</label>
+                <label class="option-label"><input type="checkbox" name="q6" value="1/1/1900"> 1/1/1900</label>
+                <label class="option-label"><input type="checkbox" name="q6" value="Prod date"> Prod date</label>
+                <label class="option-label"><input type="checkbox" name="q6" value="Leave it blank"> Leave it blank</label>
+            </div>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">7. What is the offset value from segment to primary conductor in OH?</div>
+            <div class="options-group">
+                <label class="option-label"><input type="checkbox" name="q7" value="2"> 2</label>
+                <label class="option-label"><input type="checkbox" name="q7" value="5.125"> 5.125</label>
+                <label class="option-label"><input type="checkbox" name="q7" value="3.125"> 3.125</label>
+                <label class="option-label"><input type="checkbox" name="q7" value="3"> 3</label>
+            </div>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">8. What is the name of the application we use for our work?</div>
+            <div class="options-group">
+                <label class="option-label"><input type="checkbox" name="q8" value="Auto cad"> Auto cad</label>
+                <label class="option-label"><input type="checkbox" name="q8" value="Arc Map"> Arc Map</label>
+                <label class="option-label"><input type="checkbox" name="q8" value="Micro station"> Micro station</label>
+                <label class="option-label"><input type="checkbox" name="q8" value="CGIS"> CGIS</label>
+            </div>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">9. What is the command to open Tool Pallet?</div>
+            <div class="options-group">
+                <label class="option-label"><input type="checkbox" name="q9" value="PT"> PT</label>
+                <label class="option-label"><input type="checkbox" name="q9" value="TT"> TT</label>
+                <label class="option-label"><input type="checkbox" name="q9" value="PP"> PP</label>
+                <label class="option-label"><input type="checkbox" name="q9" value="TP"> TP</label>
+            </div>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">10. If a meter number is available in the work order, where should it be updated?</div>
+            <div class="options-group">
+                <label class="option-label"><input type="checkbox" name="q10" value="Meter name"> Meter name</label>
+                <label class="option-label"><input type="checkbox" name="q10" value="Meter number"> Meter number</label>
+                <label class="option-label"><input type="checkbox" name="q10" value="Meter remarks"> Meter remarks</label>
+                <label class="option-label"><input type="checkbox" name="q10" value="None of this"> None of this</label>
+            </div>
+        </div>
+
+        <h2>Section B: Fill in the blanks (Marks: 10 &times; 2 = 10)</h2>
+        
+        <div class="question-card">
+            <div class="question-text">11. From where we should update circuit ID for conductor?</div>
+            <input type="text" class="fill-blank-input" name="q11" placeholder="Type answer...">
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">12. Where we can use Riser?</div>
+            <input type="text" class="fill-blank-input" name="q12" placeholder="Type answer...">
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">13. If work order has some different lengths between Duct length & conductor length for secondary conductor installation so here witch length we can take to placement?</div>
+            <input type="text" class="fill-blank-input" name="q13" placeholder="Type answer...">
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">14. Expand the abbreviation "CC":</div>
+            <input type="text" class="fill-blank-input" name="q14" placeholder="Type answer...">
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">15. Which type of UG conductors we can place without ducts?</div>
+            <input type="text" class="fill-blank-input" name="q15" placeholder="Type answer...">
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">16. In which concept we are placing Pathway & mid span?</div>
+            <input type="text" class="fill-blank-input" name="q16" placeholder="Type answer...">
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">17. Which type of dimensions we should place in as built circled or non-circled?</div>
+            <input type="text" class="fill-blank-input" name="q17" placeholder="Type answer...">
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">18. Riser default size:</div>
+            <input type="text" class="fill-blank-input" name="q18" placeholder="Type answer...">
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">19. What is the default length to place sectionalizer from pole?</div>
+            <input type="text" class="fill-blank-input" name="q19" placeholder="Type answer...">
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">20. Transformer orientation should be:</div>
+            <input type="text" class="fill-blank-input" name="q20" placeholder="Type answer...">
+        </div>
+
+        <h2>Section C: Short Answers & Conceptual Graphics (Marks: 15 &times; 4 = 60)</h2>
+
+        <div class="question-card">
+            <div class="question-text">21. What is SCE full form?</div>
+            <textarea class="text-area-input" name="q21" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">22. Write distribution work order description:</div>
+            <textarea class="text-area-input" name="q22" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">23. Write distribution work order types:</div>
+            <textarea class="text-area-input" name="q23" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">24. Describe the duct information below:</div>
+            <div class="diagram-container">
+                <table class="duct-matrix">
+                    <tr>
+                        <td style="border-right: 2px solid #333;">1</td>
+                        <td>5</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="border-top: 2px solid #333;">86</td>
+                    </tr>
+                </table>
+                <div style="font-family: monospace; font-size: 13px; margin-top: 5px;">24/ADSS<br>24/ADSS</div>
+            </div>
+            <textarea class="text-area-input" name="q24" placeholder="Decode configuration details..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">25. What are the primary conductors’ updates in Cover conductors?</div>
+            <textarea class="text-area-input" name="q25" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">26. Describe wizzar concept with neat diagram.</div>
+            <textarea class="text-area-input" name="q26" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">27. Describe Midspan concept with neat diagram:</div>
+            <textarea class="text-area-input" name="q27" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">28. What is Vicinity map?</div>
+            <textarea class="text-area-input" name="q28" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">29. What are the updates required in the picture below?</div>
+            <div class="diagram-container map-box">
+                <div><strong>[PLAN VIEW REFERENCE DIAGRAM]</strong></div>
+                <div>MONROVIA CANYON RD / OAKGLADE DR intersection</div>
+                <div class="map-marker">POLE 1900778E — 45' Class H2</div>
+                <br>
+                <div class="map-marker">RM 1900778E — 45' Class C4</div>
+                <div style="margin-top: 5px; color: #b22222; font-weight: bold;">
+                    Work Title block: PRODUCT-1: 145108B-INFRA REPLAC - DET POLE REPLACEMENT
+                </div>
+            </div>
+            <textarea class="text-area-input" name="q29" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">30. Describe Date accuracy:</div>
+            <textarea class="text-area-input" name="q30" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">31. Write about pickup points:</div>
+            <textarea class="text-area-input" name="q31" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">32. Describe meter on pole:</div>
+            <textarea class="text-area-input" name="q32" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">33. What are UG network offset rules?</div>
+            <textarea class="text-area-input" name="q33" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">34. Write types of UG structures:</div>
+            <textarea class="text-area-input" name="q34" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">35. Hand Hole material types:</div>
+            <textarea class="text-area-input" name="q35" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">36. What updates are required based on the specification details shown below?</div>
+            <div class="diagram-container map-box" style="background-color: #fffdf9;">
+                <div>POLE METADATA ID: 4973766E</div>
+                <div>Standard Text: 45' CLASS 4 WD FT /W PROT BARR WF</div>
+                <div style="color: red; font-size: 16px; font-weight: bold; margin-top: 5px;">
+                    Handwritten Markup: "1-45 class 2 wood FR"
+                </div>
+            </div>
+            <textarea class="text-area-input" name="q36" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">37. Write about Abandonment & Removal:</div>
+            <textarea class="text-area-input" name="q37" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">38. Please identify & write below UG structure names matching these engineering layout profiles:</div>
+            <div class="diagram-container ug-grid">
+                <div class="ug-card">
+                    <div class="shape-box inner-cross">
+                        <div class="triangle-mark top-left"></div>
+                        <div class="triangle-mark top-right"></div>
+                        <div class="triangle-mark bottom-left"></div>
+                        <div class="triangle-mark bottom-right"></div>
+                    </div>
+                    <strong>Profile 1</strong>
+                </div>
+                <div class="ug-card">
+                    <div class="shape-box" style="height: 45px; margin-top: 22px;">
+                        <div class="triangle-mark top-left"></div>
+                        <div class="triangle-mark top-right"></div>
+                        <div class="triangle-mark bottom-left"></div>
+                        <div class="triangle-mark bottom-right"></div>
+                        <div style="border: 1px solid #333; width:20px; height:20px; margin: 10px auto;"></div>
+                    </div>
+                    <strong>Profile 2</strong>
+                </div>
+                <div class="ug-card">
+                    <div class="shape-box inner-cross">
+                        <div class="triangle-mark top-left"></div>
+                        <div class="triangle-mark top-right"></div>
+                        <div class="triangle-mark bottom-left"></div>
+                        <div class="triangle-mark bottom-right"></div>
+                    </div>
+                    <strong>Profile 3</strong>
+                </div>
+                <div class="ug-card">
+                    <div class="shape-box">
+                        <div class="triangle-mark top-left"></div>
+                        <div class="triangle-mark top-right"></div>
+                        <div class="triangle-mark bottom-left"></div>
+                        <div class="triangle-mark bottom-right"></div>
+                        <div style="border: 1px solid #333; width: 40px; height: 15px; margin: 25px auto;"></div>
+                    </div>
+                    <strong>Profile 4</strong>
+                </div>
+                <div class="ug-card">
+                    <div class="shape-box">
+                        <div class="triangle-mark top-right" style="right: 15px; top: 25px;"></div>
+                        <div style="border: 1px solid #333; border-radius: 50%; width: 25px; height: 25px; margin: 20px auto;"></div>
+                    </div>
+                    <strong>Profile 5</strong>
+                </div>
+            </div>
+            <textarea class="text-area-input" name="q38" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="question-card">
+            <div class="question-text">39. Which one is a combination callout from the schematic labels listed below? Write its structural application rule.</div>
+            <div class="diagram-container map-box">
+                <div>[Label a]: <code>V5461298_02 8'X14'X9'4"</code></div>
+                <div>[Label b]: <code>V5481066_06 8'X14'X9'</code></div>
+                <div>[Label c]: <code>(16) V5461298 TO CAP</code></div>
+                <div style="border: 1px dashed red; padding: 5px; background: #fff5f5; display: inline-block; margin-top: 4px;">
+                    <strong>[Label d]:</strong><br>
+                    <code>(16) V5461298 TO V5481066</code><br>
+                    <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;91' 2-5" 02</code><br>
+                    <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;112' 2-5" 06</code><br>
+                    <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;203' 3-750-16KV 06</code>
+                </div>
+                <div style="margin-top: 4px;">[Label e]: <code>EX: 3-1/C 1/0 12KV</code></div>
+            </div>
+            <textarea class="text-area-input" name="q39" placeholder="Type answer here..."></textarea>
+        </div>
+
+        <div class="button-container">
+            <button type="submit" class="btn-submit">Submit Exam via Email</button>
+        </div>
+    </form>
+
+    <div id="submissionMessage">
+        <h2>✓ Local Submission Successful!</h2>
+        <div class="email-notice">
+            <strong>Action Required:</strong> Your mail client has been launched with the combined list of recipients. If it didn't display automatically, verify your computer's pop-up blocker configuration, or select the manual recovery option below:
+            <br><br>
+            <a id="fallbackMailLink" href="#" style="background: #005a9c; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block; margin-top: 5px;">Re-trigger Email Draft</a>
+        </div>
+    </div>
+</div>
+
+<script>
+function submitAndEmailForm(event) {
+    event.preventDefault(); // Stop natural page reload
+    
+    // Fetch individual Meta parameters
+    const studentName = document.getElementById('studentName').value;
+    const trackingDate = document.getElementById('testDate').value;
+    const primaryTo = document.getElementById('evaluatorEmail').value;
+    
+    // Parse the 3 optional CC fields
+    const cc1 = document.getElementById('ccEmail1').value.trim();
+    const cc2 = document.getElementById('ccEmail2').value.trim();
+    const cc3 = document.getElementById('ccEmail3').value.trim();
+    
+    // Filter out blank inputs to build a precise comma-separated CC list
+    let ccArray = [];
+    if (cc1) ccArray.push(cc1);
+    if (cc2) ccArray.push(cc2);
+    if (cc3) ccArray.push(cc3);
+    const compiledCcString = ccArray.join(',');
+
+    let emailBody = `SCE SPECIFICATION EXAMINATION ANSWER SHEET\n`;
+    emailBody += `==============================================\n`;
+    emailBody += `Student Name : ${studentName}\n`;
+    emailBody += `Exam Date    : ${trackingDate}\n`;
+    emailBody += `==============================================\n\n`;
+
+    // Process checkboxes / Multi-select systems (Questions 1 - 10)
+    emailBody += `SECTION A: OBJECTIVE MULTI-SELECTIONS\n`;
+    emailBody += `----------------------------------------------\n`;
+    for (let q = 1; q <= 10; q++) {
+        const checkedBoxes = document.querySelectorAll(`input[name="q${q}"]:checked`);
+        let answers = [];
+        checkedBoxes.forEach(box => answers.push(box.value));
+        emailBody += `Question ${q}: ${answers.length > 0 ? answers.join(', ') : 'No Selection'}\n`;
+    }
+    emailBody += `\n`;
+
+    // Process text inputs (Questions 11 - 20)
+    emailBody += `SECTION B: FILL IN THE BLANKS\n`;
+    emailBody += `----------------------------------------------\n`;
+    for (let q = 11; q <= 20; q++) {
+        const element = document.querySelector(`input[name="q${q}"]`);
+        emailBody += `Question ${q}: ${element.value.trim() !== "" ? element.value.trim() : 'Blank'}\n`;
+    }
+    emailBody += `\n`;
+
+    // Process short answer text areas (Questions 21 - 39)
+    emailBody += `SECTION C: SHORT ANSWERS & SCHEMATICS\n`;
+    emailBody += `----------------------------------------------\n`;
+    for (let q = 21; q <= 39; q++) {
+        const element = document.querySelector(`textarea[name="q${q}"]`);
+        if(element) {
+            emailBody += `Question ${q} Response:\n${element.value.trim() !== "" ? element.value.trim() : 'No text response submitted.'}\n`;
+            emailBody += `----------------------------------------------\n`;
+        }
+    }
+
+    // Build the mailto protocol link structure strings dynamically
+    const emailSubject = encodeURIComponent(`SCE Specification Test Submission - ${studentName}`);
+    const encodedBody = encodeURIComponent(emailBody);
+    
+    let mailtoUri = `mailto:${primaryTo}?subject=${emailSubject}`;
+    if (compiledCcString) {
+        mailtoUri += `&cc=${encodeURIComponent(compiledCcString)}`;
+    }
+    mailtoUri += `&body=${encodedBody}`;
+
+    // Update alternative link reference targets
+    document.getElementById('fallbackMailLink').setAttribute('href', mailtoUri);
+
+    // Hide input sheet layout seamlessly
+    document.getElementById('testForm').style.display = 'none';
+
+    // Show explicit success summary windows
+    document.getElementById('submissionMessage').style.display = 'block';
+
+    // Launch native mail window draft systems
+    window.location.href = mailtoUri;
+}
+
+// Keep automatic layout tracking aligned with active current target configurations
+document.getElementById('testDate').valueAsDate = new Date();
+</script>
+
+</body>
+</html>
